@@ -267,18 +267,14 @@ public class OptionsController : Controller
     }
 
     [HttpPost("/Options/Filtros/Guardar")]
-    public IActionResult GuardarFiltros([FromBody] string[] restricciones)
+    public IActionResult GuardarFiltros(List<string> restricciones)
     {
         DB db = new DB();
         Usuario usuario = ObtenerUsuarioSesion();
         if (usuario == null)
             return Unauthorized();
 
-        string[] restriccionesActuales = restricciones;
-        if (restriccionesActuales == null)
-        {
-            restriccionesActuales = Array.Empty<string>();
-        }
+        List<string> restriccionesActuales = restricciones;
 
         db.ActualizarRestriccionesUsuario(usuario.id, restriccionesActuales);
         usuario.restricciones = db.GetRestriccionesByUsuario(usuario.username);
@@ -442,5 +438,57 @@ public class OptionsController : Controller
         {
             return TimeZoneInfo.FindSystemTimeZoneById("America/Argentina/Buenos_Aires");
         }
+    }
+
+    [HttpPost("/Chat/Iniciar")]
+    [HttpPost("/Chat/EnviarMensaje")]
+    public IActionResult IniciarChat(string username)
+    {
+        Usuario usuarioActual = ObtenerUsuarioSesion();
+        if (usuarioActual == null)
+        {
+            return RedirectToAction("Index", "Home");
+        }
+
+        if (string.IsNullOrWhiteSpace(username))
+        {
+            return RedirectToAction("Chat");
+        }
+
+        Usuario otroUsuario = new DB().ObtenerPerfilPublico(username.Trim());
+        if (otroUsuario == null || otroUsuario.id == usuarioActual.id)
+        {
+            return RedirectToAction("Amigos");
+        }
+
+        DB db = new DB();
+        int idConversacion = db.ObtenerOCrearConversacion(usuarioActual.id, otroUsuario.id);
+        if (idConversacion <= 0)
+        {
+            return RedirectToAction("Amigos", new { mensaje = "No se pudo iniciar la conversación." });
+        }
+
+        return RedirectToAction("Chat", new { idConversacion = idConversacion });
+    }
+
+    [HttpPost("/Chat/Enviar")]
+    public IActionResult EnviarMensaje(int idConversacion, string texto)
+    {
+        Usuario usuario = ObtenerUsuarioSesion();
+        if (usuario == null)
+        {
+            return RedirectToAction("Index", "Home");
+        }
+
+        if (!string.IsNullOrWhiteSpace(texto) && texto.Trim().Length <= 1000)
+        {
+            DB db = new DB();
+            if (db.UsuarioPerteneceAConversacion(usuario.id, idConversacion))
+            {
+                db.AgregarMensajeChat(idConversacion, usuario.id, texto);
+            }
+        }
+
+        return RedirectToAction("Chat", new { idConversacion = idConversacion });
     }
 }

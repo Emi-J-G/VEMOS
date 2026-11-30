@@ -361,13 +361,23 @@ public class DB
 
         public int ObtenerOCrearConversacion(int idUsuarioA, int idUsuarioB)
         {
+            if (idUsuarioA <= 0 || idUsuarioB <= 0)
+                throw new ArgumentException("Los usuarios de la conversación no son válidos.");
             if (idUsuarioA == idUsuarioB)
                 throw new ArgumentException("No se puede crear un chat consigo mismo.");
+
+            int idMenor = Math.Min(idUsuarioA, idUsuarioB);
+            int idMayor = Math.Max(idUsuarioA, idUsuarioB);
+
             const string query = "exec GetConversacion @idUsuarioA, @idUsuarioB";
             int idConversacion = 0;
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
-                idConversacion = connection.ExecuteScalar<int>(query, new { idUsuarioA, idUsuarioB });
+                idConversacion = connection.ExecuteScalar<int>(query, new
+                {
+                    idUsuarioA = idMenor,
+                    idUsuarioB = idMayor
+                });
             }
             return idConversacion;
         }
