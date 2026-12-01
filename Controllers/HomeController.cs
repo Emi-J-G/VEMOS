@@ -53,8 +53,8 @@ public class HomeController : Controller
 
         DB db = new DB();
         List<Restriccion> filtrosActivos = new List<Restriccion>();
-        string usuario = HttpContext.Session.GetString("Usuario");
-        filtrosActivos = db.GetRestriccionesByUsuario(usuario);
+        string usernameSesion = HttpContext.Session.GetString("Usuario");
+        filtrosActivos = db.GetRestriccionesByUsuario(usernameSesion);
         ViewBag.filtrosActivos = filtrosActivos;
 
         List<Restriccion> restriccionesDisponiblesDb = db.GetRestricciones();
@@ -331,11 +331,11 @@ public class HomeController : Controller
         if (restaurante == null)
             return NotFound();
 
-        Usuario usuario = ObtenerUsuarioSesion();
+        Usuario usuarioSesion = ObtenerUsuarioSesion();
         bool esFavorito = false;
-        if (usuario != null)
+        if (usuarioSesion != null)
         {
-            List<int> idsFavoritos = db.ObtenerIdsRestaurantesFavoritos(usuario.id);
+            List<int> idsFavoritos = db.ObtenerIdsRestaurantesFavoritos(usuarioSesion.id);
             foreach (int idFavorito in idsFavoritos)
             {
                 if (idFavorito == restaurante.id)
@@ -363,22 +363,20 @@ public class HomeController : Controller
         if (string.IsNullOrEmpty(HttpContext.Session.GetString("Usuario")))
             return RedirectToAction("Index", new { abrirRegistro = true });
 
-        string query = q;
-        if (query == null)
-                query = string.Empty;
+        if (q == null)
+                q = string.Empty;
     
         else
-            query = query.Trim();
+            q = q.Trim();
 
-        string filtroActual = filtro;
-        if (filtroActual == null)
-            filtroActual = string.Empty;
+        if (filtro == null)
+            filtro = string.Empty;
 
-        ViewBag.Query = query;
-        ViewBag.Filtro = filtroActual;
+        ViewBag.Query = q;
+        ViewBag.Filtro = filtro;
 
         List<Restaurante> restaurantes = new DB().GetRestaurantes();
-        if (!string.IsNullOrWhiteSpace(query))
+        if (!string.IsNullOrWhiteSpace(q))
         {
             List<Restaurante> restaurantesFiltrados = new List<Restaurante>();
             foreach (Restaurante r in restaurantes)
@@ -395,9 +393,9 @@ public class HomeController : Controller
                 if (descripcion == null)
                     descripcion = string.Empty;
 
-                bool coincideNombre = nombre.Contains(query, StringComparison.OrdinalIgnoreCase);
-                bool coincideDireccion = direccion.Contains(query, StringComparison.OrdinalIgnoreCase);
-                bool coincideDescripcion = descripcion.Contains(query, StringComparison.OrdinalIgnoreCase);
+                bool coincideNombre = nombre.Contains(q, StringComparison.OrdinalIgnoreCase);
+                bool coincideDireccion = direccion.Contains(q, StringComparison.OrdinalIgnoreCase);
+                bool coincideDescripcion = descripcion.Contains(q, StringComparison.OrdinalIgnoreCase);
 
                 if (coincideNombre || coincideDireccion || coincideDescripcion)
                     restaurantesFiltrados.Add(r);
@@ -429,9 +427,9 @@ public class HomeController : Controller
         }
 
         ViewBag.Resultados = resultados;
-        ViewBag.TituloResultados = string.IsNullOrWhiteSpace(query)
+        ViewBag.TituloResultados = string.IsNullOrWhiteSpace(q)
             ? "Lugares para descubrir"
-            : $"Resultados para “{query}”";
+            : $"Resultados para “{q}”";
 
         return View();
     }

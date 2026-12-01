@@ -108,7 +108,7 @@ public class DB
             {
                 restricciones = new List<string>(connection.Query<string>(
                     "exec GetRestriccionesRestaurante @idRestaurante",
-                    new { idRestaurante = restaurante.id }).ToList();
+                    new { idRestaurante = restaurante.id }).ToList());
             }
             restaurante.restricciones = restricciones ?? new List<string>();
         }
@@ -286,7 +286,7 @@ public class DB
             {
                 usuarios = new List<Usuario>(connection.Query<Usuario>(
                     query,
-                    new { idUsuario, texto = string.IsNullOrWhiteSpace(texto) ? string.Empty : texto.Trim() }).ToList();
+                    new { idUsuario, texto = string.IsNullOrWhiteSpace(texto) ? string.Empty : texto.Trim() }).ToList());
             }
             return usuarios;
         }
@@ -497,7 +497,7 @@ public class DB
                         return conversacion;
                     },
                     new { idUsuario },
-                    splitOn: "id").ToList();
+                    splitOn: "id").ToList());
             }
 
             foreach (ConversacionChat conversacion in conversaciones)

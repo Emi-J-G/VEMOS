@@ -50,24 +50,24 @@ public class LoginRegisController : Controller
     [HttpGet("/LoginRegis/GoogleResponse")]
     public async Task<IActionResult> GoogleResponse()
     {
-        AuthenticateResult result = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        if (!result.Succeeded || result.Principal == null)
+        AuthenticateResult resultadoAutenticacion = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        if (!resultadoAutenticacion.Succeeded || resultadoAutenticacion.Principal == null)
         {
             return RedirectToAction("Index", "Home", new { mensaje = "No se pudo iniciar sesión con Google." });
         }
 
-         ClaimsPrincipal claims = result.Principal;
+         ClaimsPrincipal claims = resultadoAutenticacion.Principal;
          string email = ObtenerValorClaim(claims, ClaimTypes.Email);
         if (email == null)
             email = ObtenerValorClaim(claims, "email");
 
-        string name = ObtenerValorClaim(claims, ClaimTypes.Name);
-        if (name == null)
-            name = ObtenerValorClaim(claims, "name");
-        if (name == null)
-            name = email;
-        if (name == null)
-            name = "Usuario Google";
+        string nombre = ObtenerValorClaim(claims, ClaimTypes.Name);
+        if (nombre == null)
+            nombre = ObtenerValorClaim(claims, "name");
+        if (nombre == null)
+            nombre = email;
+        if (nombre == null)
+            nombre = "Usuario Google";
 
         string apellido = ObtenerValorClaim(claims, ClaimTypes.Surname);
         if (apellido == null)
@@ -82,8 +82,8 @@ public class LoginRegisController : Controller
         {
             usuarioGoogle = new Usuario
             {
-                username = email ?? name,
-                nombre = name,
+                username = email ?? nombre,
+                nombre = nombre,
                 apellido = apellido,
                 email = email,
                 tipo = "Google",
@@ -124,7 +124,7 @@ public class LoginRegisController : Controller
             restriccionesUsuario.Add(new Restriccion { nombre = restriccion });
         }
 
-        Usuario usuario = new Usuario()
+        Usuario usuarioRegistro = new Usuario()
         {
             username = nombreUsuario,
             nombre = nombre,
@@ -148,10 +148,10 @@ public class LoginRegisController : Controller
         }
         else // al pasar ambas instancias, se registra el usuario en la base de datos y se loguea automáticamente
         {
-            db.registrarUsuario(usuario);
+            db.registrarUsuario(usuarioRegistro);
         }
 
-        GuardarUsuarioEnSesion(usuario);
+        GuardarUsuarioEnSesion(usuarioRegistro);
         return RedirectToAction("Home", "Home");
     }
 
@@ -164,7 +164,8 @@ public class LoginRegisController : Controller
 
     //logea un user
     [HttpPost("/LoginRegis/Loguear")]
-    public IActionResult Loguear(string nombreUsuario, string contrasena) {
+    public IActionResult Loguear(string nombreUsuario, string contrasena)
+    {
         if (string.IsNullOrWhiteSpace(nombreUsuario) || string.IsNullOrWhiteSpace(contrasena))
         {
             return RedirectToAction("Index", "Home", new { mensaje = "Debe completar usuario y contraseña." });
@@ -178,11 +179,13 @@ public class LoginRegisController : Controller
             usuario = db.validarUsuario(usuario.email, contrasena);
         }
 
-        if (usuario != null) {
+        if (usuario != null)
+        {
             GuardarUsuarioEnSesion(usuario);
             return RedirectToAction("Home", "Home");
         }
-        else {
+        else
+        {
             //usuario no encontrado o contraseña incorrecta
             return RedirectToAction("Index", "Home", new { mensaje = "Usuario o contraseña incorrectos." });
         }

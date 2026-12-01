@@ -27,35 +27,35 @@ public class OptionsController : Controller
     [HttpGet("/Options/Perfil")]
     public IActionResult Perfil(string mensaje = null)
     {
-        Usuario usuario = ObtenerUsuarioSesion();
-        if (usuario == null)
+        Usuario usuarioSesion = ObtenerUsuarioSesion();
+        if (usuarioSesion == null)
             return RedirectToAction("Index", "Home");
 
         ViewBag.Mensaje = mensaje;
         DB db = new DB();
-        ViewBag.Amigos = db.ObtenerAmigos(usuario.id);
-        ViewBag.RestaurantesFavoritos = db.ObtenerRestaurantesFavoritos(usuario.id);
-        return View(usuario);
+        ViewBag.Amigos = db.ObtenerAmigos(usuarioSesion.id);
+        ViewBag.RestaurantesFavoritos = db.ObtenerRestaurantesFavoritos(usuarioSesion.id);
+        return View(usuarioSesion);
     }
 
     [HttpGet("/Favoritos")]
     [HttpGet("/Options/Favoritos")]
     public IActionResult Favoritos()
     {
-        Usuario usuario = ObtenerUsuarioSesion();
-        if (usuario == null)
+        Usuario usuarioSesion = ObtenerUsuarioSesion();
+        if (usuarioSesion == null)
             return RedirectToAction("Index", "Home");
 
         DB db = new DB();
-        ViewBag.Favoritos = db.ObtenerRestaurantesFavoritos(usuario.id);
+        ViewBag.Favoritos = db.ObtenerRestaurantesFavoritos(usuarioSesion.id);
         return View();
     }
 
     [HttpPost("/Options/Perfil/Editar")]
     public IActionResult EditarPerfil(string username, string nombre, string apellido, string email)
     {
-        Usuario usuario = ObtenerUsuarioSesion();
-        if (usuario == null)
+        Usuario usuarioSesion = ObtenerUsuarioSesion();
+        if (usuarioSesion == null)
             return RedirectToAction("Index", "Home");
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(nombre) ||
@@ -65,15 +65,15 @@ public class OptionsController : Controller
             return RedirectToAction(nameof(Perfil));
         }
 
-        usuario.username = username.Trim();
-        usuario.nombre = nombre.Trim();
-        usuario.apellido = apellido.Trim();
-        usuario.email = email.Trim();
+        usuarioSesion.username = username.Trim();
+        usuarioSesion.nombre = nombre.Trim();
+        usuarioSesion.apellido = apellido.Trim();
+        usuarioSesion.email = email.Trim();
 
-        new DB().ActualizarUsuario(usuario);
-        HttpContext.Session.SetString("Usuario", usuario.username);
-        HttpContext.Session.SetString("NombreCompleto", usuario.nombre);
-        HttpContext.Session.SetString("UsuarioActual", JsonSerializer.Serialize(usuario));
+        new DB().ActualizarUsuario(usuarioSesion);
+        HttpContext.Session.SetString("Usuario", usuarioSesion.username);
+        HttpContext.Session.SetString("NombreCompleto", usuarioSesion.nombre);
+        HttpContext.Session.SetString("UsuarioActual", JsonSerializer.Serialize(usuarioSesion));
         return RedirectToAction(nameof(Perfil));
     }
 
@@ -108,19 +108,18 @@ public class OptionsController : Controller
         if (usuario == null)
             return RedirectToAction("Index", "Home");
 
-        string busqueda = q;
-        if (busqueda == null)
+        if (q == null)
         {
-            busqueda = string.Empty;
+            q = string.Empty;
         }
         else
         {
-            busqueda = busqueda.Trim();
+            q = q.Trim();
         }
 
         ViewBag.Amigos = db.ObtenerAmigos(usuario.id);
-        ViewBag.Busqueda = busqueda;
-        if (string.IsNullOrWhiteSpace(busqueda))
+        ViewBag.Busqueda = q;
+        if (string.IsNullOrWhiteSpace(q))
         {
             ViewBag.ResultadosBusqueda = new List<Usuario>();
             return View("Amigos");
@@ -130,7 +129,7 @@ public class OptionsController : Controller
         if (restriccionesUsuario == null || restriccionesUsuario.Count == 0)
             restriccionesUsuario = db.GetRestriccionesByUsuario(usuario.username);
 
-        List<Usuario> resultados = db.BuscarUsuariosPorTextoORestriccion(busqueda, usuario.id);
+        List<Usuario> resultados = db.BuscarUsuariosPorTextoORestriccion(q, usuario.id);
 
         if (restriccionesUsuario != null && restriccionesUsuario.Count > 0)
         {
@@ -190,17 +189,16 @@ public class OptionsController : Controller
         if (usuarioActual == null)
             return RedirectToAction("Index", "Home");
 
-        string usernameLimpio = username;
-        if (usernameLimpio == null)
+        if (username == null)
         {
-            usernameLimpio = string.Empty;
+            username = string.Empty;
         }
         else
         {
-            usernameLimpio = usernameLimpio.Trim();
+            username = username.Trim();
         }
 
-        Usuario perfil = db.ObtenerPerfilPublico(usernameLimpio);
+        Usuario perfil = db.ObtenerPerfilPublico(username);
         if (perfil == null || perfil.id == usuarioActual.id)
             return RedirectToAction(nameof(Amigos));
 
@@ -222,7 +220,7 @@ public class OptionsController : Controller
             ViewBag.Mensaje = "Ingresá un usuario o correo electrónico.";
         }
 
-        if (!new DB().AgregarAmigo(usuario.id, identificador))
+        if (!db.AgregarAmigo(usuario.id, identificador))
         {
             ViewBag.Mensaje = "No encontramos a esa persona o ya forma parte de tus amigos.";
         }
@@ -309,6 +307,8 @@ public class OptionsController : Controller
             return Unauthorized();
 
         List<string> restriccionesActuales = restricciones;
+        if (restriccionesActuales == null)
+            restriccionesActuales = new List<string>();
 
         db.ActualizarRestriccionesUsuario(usuario.id, restriccionesActuales);
         usuario.restricciones = db.GetRestriccionesByUsuario(usuario.username);
@@ -337,14 +337,14 @@ public class OptionsController : Controller
     [HttpGet("/Chat")]
     public IActionResult Chat(int idConversacion = 0)
     {
-        Usuario usuario = ObtenerUsuarioSesion();
-        if (usuario == null)
+        Usuario usuarioSesion = ObtenerUsuarioSesion();
+        if (usuarioSesion == null)
         {
             return RedirectToAction("Index", "Home");
         }
 
         DB db = new DB();
-        List<ConversacionChat> conversaciones = db.ObtenerConversacionesChat(usuario.id);
+        List<ConversacionChat> conversaciones = db.ObtenerConversacionesChat(usuarioSesion.id);
 
         int conversacionActiva = idConversacion;
         if (conversacionActiva <= 0)
@@ -363,7 +363,7 @@ public class OptionsController : Controller
         Usuario otroUsuario = null;
         if (conversacionActiva > 0)
         {
-            otroUsuario = db.ObtenerUsuarioConversacion(conversacionActiva, usuario.id);
+            otroUsuario = db.ObtenerUsuarioConversacion(conversacionActiva, usuarioSesion.id);
         }
 
         List<MensajeChatViewModel> mensajes = new List<MensajeChatViewModel>();
@@ -372,7 +372,7 @@ public class OptionsController : Controller
             List<MensajeChat> mensajesChat = db.ObtenerMensajesChat(conversacionActiva);
             foreach (MensajeChat mensaje in mensajesChat)
             {
-                mensajes.Add(CrearMensajeViewModel(mensaje, usuario.username));
+                mensajes.Add(CrearMensajeViewModel(mensaje, usuarioSesion.username));
             }
         }
 
@@ -422,7 +422,7 @@ public class OptionsController : Controller
             Conversaciones = new List<ConversacionChatViewModel>(),
             Mensajes = mensajes,
             ConversacionActiva = conversacionActiva,
-            UsuarioActual = usuario.username,
+            UsuarioActual = usuarioSesion.username,
             HayConversacionSeleccionada = otroUsuario != null,
             NombreOtroUsuario = nombreMostradoOtroUsuario,
             InicialOtroUsuario = inicialOtroUsuario,
@@ -515,8 +515,8 @@ public class OptionsController : Controller
     [HttpPost("/Chat/EnviarMensaje")]
     public IActionResult IniciarChat(string username)
     {
-        Usuario usuarioActual = ObtenerUsuarioSesion();
-        if (usuarioActual == null)
+        Usuario usuarioSesion = ObtenerUsuarioSesion();
+        if (usuarioSesion == null)
         {
             return RedirectToAction("Index", "Home");
         }
@@ -527,13 +527,13 @@ public class OptionsController : Controller
         }
 
         Usuario otroUsuario = new DB().ObtenerPerfilPublico(username.Trim());
-        if (otroUsuario == null || otroUsuario.id == usuarioActual.id)
+        if (otroUsuario == null || otroUsuario.id == usuarioSesion.id)
         {
             return RedirectToAction("Amigos");
         }
 
         DB db = new DB();
-        int idConversacion = db.ObtenerOCrearConversacion(usuarioActual.id, otroUsuario.id);
+        int idConversacion = db.ObtenerOCrearConversacion(usuarioSesion.id, otroUsuario.id);
         if (idConversacion <= 0)
         {
             return RedirectToAction("Amigos", new { mensaje = "No se pudo iniciar la conversación." });
@@ -545,8 +545,8 @@ public class OptionsController : Controller
     [HttpPost("/Chat/Enviar")]
     public IActionResult EnviarMensaje(int idConversacion, string texto)
     {
-        Usuario usuario = ObtenerUsuarioSesion();
-        if (usuario == null)
+        Usuario usuarioSesion = ObtenerUsuarioSesion();
+        if (usuarioSesion == null)
         {
             return RedirectToAction("Index", "Home");
         }
@@ -554,9 +554,9 @@ public class OptionsController : Controller
         if (!string.IsNullOrWhiteSpace(texto) && texto.Trim().Length <= 1000)
         {
             DB db = new DB();
-            if (db.UsuarioPerteneceAConversacion(usuario.id, idConversacion))
+            if (db.UsuarioPerteneceAConversacion(usuarioSesion.id, idConversacion))
             {
-                db.AgregarMensajeChat(idConversacion, usuario.id, texto);
+                db.AgregarMensajeChat(idConversacion, usuarioSesion.id, texto);
             }
         }
 
