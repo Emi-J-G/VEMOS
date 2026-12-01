@@ -2,8 +2,8 @@ namespace VEMOS.Models;
 
 public class ChatViewModel
 {
-    public IReadOnlyList<ConversacionChatViewModel> Conversaciones { get; set; } = Array.Empty<ConversacionChatViewModel>();
-    public IReadOnlyList<MensajeChatViewModel> Mensajes { get; set; } = Array.Empty<MensajeChatViewModel>();
+    public List<ConversacionChatViewModel> Conversaciones { get; set; } = new List<ConversacionChatViewModel>();
+    public List<MensajeChatViewModel> Mensajes { get; set; } = new List<MensajeChatViewModel>();
     public int ConversacionActiva { get; set; }
     public string UsuarioActual { get; set; } = string.Empty;
     public bool HayConversacionSeleccionada { get; set; }

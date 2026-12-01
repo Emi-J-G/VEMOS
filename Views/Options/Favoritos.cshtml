@@ -25,7 +25,7 @@
         <div class="search-results-grid favorites-results-grid">
             @foreach (VEMOS.Models.Restaurante restaurante in favoritos)
             {
-                string foto = restaurante.foto?.Trim();
+                string foto = restaurante.foto.Trim();
                 string fotoUrl = string.IsNullOrWhiteSpace(foto)
                     ? string.Empty
                     : (foto.StartsWith("/", StringComparison.Ordinal) || foto.StartsWith("http", StringComparison.OrdinalIgnoreCase)

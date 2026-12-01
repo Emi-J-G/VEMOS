@@ -16,7 +16,18 @@ public class Usuario
     {
         get
         {
-            string nombreCompleto = string.Join(" ", new[] { nombre, apellido }.Where(valor => !string.IsNullOrWhiteSpace(valor)));
+            string nombreCompleto = string.Empty;
+            if (!string.IsNullOrWhiteSpace(nombre))
+                nombreCompleto = nombre.Trim();
+
+            if (!string.IsNullOrWhiteSpace(apellido))
+            {
+                if (string.IsNullOrWhiteSpace(nombreCompleto))
+                    nombreCompleto = apellido.Trim();
+                else
+                    nombreCompleto = nombreCompleto + " " + apellido.Trim();
+            }
+
             return string.IsNullOrWhiteSpace(nombreCompleto) ? username ?? "usuario" : nombreCompleto;
         }
     }

@@ -5,8 +5,8 @@ public class PerfilViewModel
     public Usuario Usuario { get; set; } = new();
     public string NombreCompleto { get; set; } = "Tu perfil";
     public string Inicial { get; set; } = "U";
-    public IReadOnlyList<Restriccion> Restricciones { get; set; } = Array.Empty<Restriccion>();
-    public IReadOnlyList<Usuario> Amigos { get; set; } = Array.Empty<Usuario>();
-    public IReadOnlyList<Restaurante> Favoritos { get; set; } = Array.Empty<Restaurante>();
+    public List<Restriccion> Restricciones { get; set; } = new List<Restriccion>();
+    public List<Usuario> Amigos { get; set; } = new List<Usuario>();
+    public List<Restaurante> Favoritos { get; set; } = new List<Restaurante>();
     public string Mensaje { get; set; } = string.Empty;
 }

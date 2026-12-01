@@ -7,5 +7,5 @@ public class MapaRestauranteViewModel
     public double Lat { get; set; }
     public double Lng { get; set; }
     public string Descripcion { get; set; } = string.Empty;
-    public IReadOnlyList<string> Restricciones { get; set; } = Array.Empty<string>();
+    public List<string> Restricciones { get; set; } = new List<string>();
 }

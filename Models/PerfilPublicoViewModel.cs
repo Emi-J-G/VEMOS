@@ -7,5 +7,5 @@ public class PerfilPublicoViewModel
     public string Inicial { get; set; } = "U";
     public string FotoUrl { get; set; } = string.Empty;
     public bool EsAmigo { get; set; }
-    public IReadOnlyList<Restaurante> Favoritos { get; set; } = Array.Empty<Restaurante>();
+    public List<Restaurante> Favoritos { get; set; } = new List<Restaurante>();
 }

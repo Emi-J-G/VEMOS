@@ -25,6 +25,20 @@ public class LoginRegisController : Controller
         HttpContext.Session.SetString("UsuarioActual", JsonSerializer.Serialize(usuario));
     }
 
+    private static string ObtenerValorClaim(ClaimsPrincipal claims, string tipo)
+    {
+        foreach (Claim claim in claims.Claims)
+        {
+            if (claim == null)
+                continue;
+
+            if (string.Equals(claim.Type, tipo, StringComparison.Ordinal))
+                return claim.Value;
+        }
+
+        return null;
+    }
+
     [HttpGet("/LoginRegis/GoogleLogin")]
     public IActionResult GoogleLogin(string returnUrl = "/")
     {
@@ -43,14 +57,23 @@ public class LoginRegisController : Controller
         }
 
          ClaimsPrincipal claims = result.Principal;
-         string email = claims.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value
-            ?? claims.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
-        string name = claims.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Name)?.Value
-            ?? claims.Claims.FirstOrDefault(c => c.Type == "name")?.Value
-            ?? email ?? "Usuario Google";
-        string apellido = claims.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Surname)?.Value
-            ?? claims.Claims.FirstOrDefault(c => c.Type == "family_name")?.Value
-            ?? string.Empty;
+         string email = ObtenerValorClaim(claims, ClaimTypes.Email);
+        if (email == null)
+            email = ObtenerValorClaim(claims, "email");
+
+        string name = ObtenerValorClaim(claims, ClaimTypes.Name);
+        if (name == null)
+            name = ObtenerValorClaim(claims, "name");
+        if (name == null)
+            name = email;
+        if (name == null)
+            name = "Usuario Google";
+
+        string apellido = ObtenerValorClaim(claims, ClaimTypes.Surname);
+        if (apellido == null)
+            apellido = ObtenerValorClaim(claims, "family_name");
+        if (apellido == null)
+            apellido = string.Empty;
 
         DB db = new DB();
         Usuario usuarioGoogle = db.ObtenerUsuarioPorEmail(email);
@@ -86,12 +109,20 @@ public class LoginRegisController : Controller
 
     //registra al user en la base de datos y lo loguea
     [HttpPost("/LoginRegis/Registrar")]
-    public IActionResult Registrar(string nombreUsuario, string nombre, string apellido, string contrasena, string email, string[] restricciones, string tipo)
+    public IActionResult Registrar(string nombreUsuario, string nombre, string apellido, string contrasena, string email, List<string> restricciones, string tipo)
     {
-        List<Restriccion> restriccionesUsuario = (restricciones ?? Array.Empty<string>())
-            .Where(r => !string.IsNullOrWhiteSpace(r))
-            .Select(r => new Restriccion { nombre = r })
-            .ToList();
+        List<Restriccion> restriccionesUsuario = new List<Restriccion>();
+        List<string> restriccionesEntrada = restricciones;
+        if (restriccionesEntrada == null)
+            restriccionesEntrada = new List<string>();
+
+        foreach (string restriccion in restriccionesEntrada)
+        {
+            if (string.IsNullOrWhiteSpace(restriccion))
+                continue;
+
+            restriccionesUsuario.Add(new Restriccion { nombre = restriccion });
+        }
 
         Usuario usuario = new Usuario()
         {

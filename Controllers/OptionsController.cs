@@ -96,7 +96,7 @@ public class OptionsController : Controller
         ViewBag.Mensaje = mensaje;
         ViewBag.Amigos = db.ObtenerAmigos(usuario.id);
         ViewBag.Busqueda = string.Empty;
-        ViewBag.ResultadosBusqueda = Array.Empty<Usuario>();
+        ViewBag.ResultadosBusqueda = new List<Usuario>();
         return View();
     }
 
@@ -122,26 +122,60 @@ public class OptionsController : Controller
         ViewBag.Busqueda = busqueda;
         if (string.IsNullOrWhiteSpace(busqueda))
         {
-            ViewBag.ResultadosBusqueda = Enumerable.Empty<Usuario>();
+            ViewBag.ResultadosBusqueda = new List<Usuario>();
             return View("Amigos");
         }
 
         List<Restriccion> restriccionesUsuario = usuario.restricciones;
-        if (restriccionesUsuario == null || !restriccionesUsuario.Any())
+        if (restriccionesUsuario == null || restriccionesUsuario.Count == 0)
             restriccionesUsuario = db.GetRestriccionesByUsuario(usuario.username);
 
         List<Usuario> resultados = db.BuscarUsuariosPorTextoORestriccion(busqueda, usuario.id);
 
-        if (restriccionesUsuario != null && restriccionesUsuario.Any())
+        if (restriccionesUsuario != null && restriccionesUsuario.Count > 0)
         {
-            HashSet<int> idsCompatibles = db.GetUsuariosByRestriccion(restriccionesUsuario)
-                .Where(resultado => resultado.id != usuario.id)
-                .Select(resultado => resultado.id)
-                .ToHashSet();
+            List<Usuario> usuariosCompatibles = db.GetUsuariosByRestriccion(restriccionesUsuario);
+            List<int> idsCompatibles = new List<int>();
+            foreach (Usuario usuarioCompatible in usuariosCompatibles)
+            {
+                if (usuarioCompatible == null)
+                    continue;
 
-            resultados = resultados
-                .Where(resultado => idsCompatibles.Contains(resultado.id))
-                .ToList();
+                if (usuarioCompatible.id == usuario.id)
+                    continue;
+
+                bool idExiste = false;
+                foreach (int idCompatible in idsCompatibles)
+                {
+                    if (idCompatible == usuarioCompatible.id)
+                    {
+                        idExiste = true;
+                        break;
+                    }
+                }
+
+                if (!idExiste)
+                    idsCompatibles.Add(usuarioCompatible.id);
+            }
+
+            List<Usuario> resultadosFiltrados = new List<Usuario>();
+            foreach (Usuario resultado in resultados)
+            {
+                bool esCompatible = false;
+                foreach (int idCompatible in idsCompatibles)
+                {
+                    if (idCompatible == resultado.id)
+                    {
+                        esCompatible = true;
+                        break;
+                    }
+                }
+
+                if (esCompatible)
+                    resultadosFiltrados.Add(resultado);
+            }
+
+            resultados = resultadosFiltrados;
         }
 
         ViewBag.ResultadosBusqueda = resultados;
@@ -279,7 +313,20 @@ public class OptionsController : Controller
         db.ActualizarRestriccionesUsuario(usuario.id, restriccionesActuales);
         usuario.restricciones = db.GetRestriccionesByUsuario(usuario.username);
         HttpContext.Session.SetString("UsuarioActual", JsonSerializer.Serialize(usuario));
-        return Ok(new { restricciones = usuario.restricciones.Select(restriccion => restriccion.nombre) });
+
+        List<string> nombresRestricciones = new List<string>();
+        if (usuario.restricciones != null)
+        {
+            foreach (Restriccion restriccion in usuario.restricciones)
+            {
+                if (restriccion == null)
+                    continue;
+
+                nombresRestricciones.Add(restriccion.nombre);
+            }
+        }
+
+        return Ok(new { restricciones = nombresRestricciones });
     }
 
     public IActionResult Reportar()
@@ -302,9 +349,9 @@ public class OptionsController : Controller
         int conversacionActiva = idConversacion;
         if (conversacionActiva <= 0)
         {
-            ConversacionChat primeraConversacion = conversaciones.FirstOrDefault();
-            if (primeraConversacion != null)
+            if (conversaciones.Count > 0)
             {
+                ConversacionChat primeraConversacion = conversaciones[0];
                 conversacionActiva = primeraConversacion.id;
             }
             else
@@ -322,9 +369,11 @@ public class OptionsController : Controller
         List<MensajeChatViewModel> mensajes = new List<MensajeChatViewModel>();
         if (conversacionActiva > 0 && otroUsuario != null)
         {
-            mensajes = db.ObtenerMensajesChat(conversacionActiva)
-                .Select(mensaje => CrearMensajeViewModel(mensaje, usuario.username))
-                .ToList();
+            List<MensajeChat> mensajesChat = db.ObtenerMensajesChat(conversacionActiva);
+            foreach (MensajeChat mensaje in mensajesChat)
+            {
+                mensajes.Add(CrearMensajeViewModel(mensaje, usuario.username));
+            }
         }
 
         ViewBag.Conversaciones = conversaciones;
@@ -335,8 +384,16 @@ public class OptionsController : Controller
         string nombreOtroUsuario = string.Empty;
         if (otroUsuario != null)
         {
-            nombreOtroUsuario = string.Join(" ", new[] { otroUsuario.nombre, otroUsuario.apellido }
-                .Where(valor => !string.IsNullOrWhiteSpace(valor)));
+            if (!string.IsNullOrWhiteSpace(otroUsuario.nombre))
+                nombreOtroUsuario = otroUsuario.nombre.Trim();
+
+            if (!string.IsNullOrWhiteSpace(otroUsuario.apellido))
+            {
+                if (string.IsNullOrWhiteSpace(nombreOtroUsuario))
+                    nombreOtroUsuario = otroUsuario.apellido.Trim();
+                else
+                    nombreOtroUsuario = nombreOtroUsuario + " " + otroUsuario.apellido.Trim();
+            }
         }
 
         string usernameOtroUsuario = string.Empty;
@@ -362,7 +419,7 @@ public class OptionsController : Controller
 
         ChatViewModel modelo = new ChatViewModel
         {
-            Conversaciones = conversaciones.Select(conversacion => CrearConversacionViewModel(conversacion, conversacionActiva)).ToList(),
+            Conversaciones = new List<ConversacionChatViewModel>(),
             Mensajes = mensajes,
             ConversacionActiva = conversacionActiva,
             UsuarioActual = usuario.username,
@@ -372,6 +429,11 @@ public class OptionsController : Controller
             UsernameOtroUsuario = usernameOtroUsuario
         };
 
+        foreach (ConversacionChat conversacion in conversaciones)
+        {
+            modelo.Conversaciones.Add(CrearConversacionViewModel(conversacion, conversacionActiva));
+        }
+
         return View("Chat", modelo);
     }
 
@@ -380,8 +442,17 @@ public class OptionsController : Controller
         int conversacionActiva)
     {
         Usuario persona = conversacion.otroUsuario;
-        string nombre = string.Join(" ", new[] { persona.nombre, persona.apellido }
-            .Where(valor => !string.IsNullOrWhiteSpace(valor)));
+        string nombre = string.Empty;
+        if (!string.IsNullOrWhiteSpace(persona.nombre))
+            nombre = persona.nombre.Trim();
+
+        if (!string.IsNullOrWhiteSpace(persona.apellido))
+        {
+            if (string.IsNullOrWhiteSpace(nombre))
+                nombre = persona.apellido.Trim();
+            else
+                nombre = nombre + " " + persona.apellido.Trim();
+        }
 
         string nombreUsuario = nombre;
         if (string.IsNullOrWhiteSpace(nombreUsuario))

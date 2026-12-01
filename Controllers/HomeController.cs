@@ -57,28 +57,75 @@ public class HomeController : Controller
         filtrosActivos = db.GetRestriccionesByUsuario(usuario);
         ViewBag.filtrosActivos = filtrosActivos;
 
-        string[] todasRestricciones =
+        List<Restriccion> restriccionesDisponiblesDb = db.GetRestricciones();
+        List<string> todasRestricciones = new List<string>();
+        foreach (Restriccion restriccion in restriccionesDisponiblesDb)
         {
-            "Celiaquía", "Diabetes", "Kosher", "Halal", "Lactosa", "Vegano", "Vegetariano", "Alergias"
-        };
+            string nombreRestriccion = restriccion.nombre;
+            if (string.IsNullOrWhiteSpace(nombreRestriccion))
+                continue;
 
-        HashSet<string> nombresActivos = filtrosActivos
-            .Where(filtro => !string.IsNullOrWhiteSpace(filtro.nombre))
-            .Select(filtro => filtro.nombre.Trim())
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            bool yaExiste = false;
+            foreach (string nombreExistente in todasRestricciones)
+            {
+                if (string.Equals(nombreExistente, nombreRestriccion, StringComparison.OrdinalIgnoreCase))
+                {
+                    yaExiste = true;
+                    break;
+                }
+            }
 
-        ViewBag.FiltrosEditor = todasRestricciones.Select(nombre =>
+            if (!yaExiste)
+            {
+                todasRestricciones.Add(nombreRestriccion);
+            }
+        }
+
+        List<string> nombresActivos = new List<string>();
+        foreach (Restriccion filtro in filtrosActivos)
         {
-            bool seleccionado = nombresActivos.Contains(nombre);
-            return new FiltroEditorViewModel
+            if (string.IsNullOrWhiteSpace(filtro.nombre))
+                continue;
+
+            string nombreActivo = filtro.nombre.Trim();
+            bool yaExiste = false;
+            foreach (string nombreExistente in nombresActivos)
+            {
+                if (string.Equals(nombreExistente, nombreActivo, StringComparison.OrdinalIgnoreCase))
+                {
+                    yaExiste = true;
+                    break;
+                }
+            }
+
+            if (!yaExiste)
+                nombresActivos.Add(nombreActivo);
+        }
+
+        List<FiltroEditorViewModel> filtrosEditor = new List<FiltroEditorViewModel>();
+        foreach (string nombre in todasRestricciones)
+        {
+            bool seleccionado = false;
+            foreach (string nombreActivo in nombresActivos)
+            {
+                if (string.Equals(nombreActivo, nombre, StringComparison.OrdinalIgnoreCase))
+                {
+                    seleccionado = true;
+                    break;
+                }
+            }
+
+            filtrosEditor.Add(new FiltroEditorViewModel
             {
                 Nombre = nombre,
                 Seleccionado = seleccionado,
                 ClaseSeleccionado = seleccionado ? "is-selected" : string.Empty,
                 AriaPressed = seleccionado ? "true" : "false",
                 TextoCheck = seleccionado ? "✓" : "+"
-            };
-        }).ToList();
+            });
+        }
+
+        ViewBag.FiltrosEditor = filtrosEditor;
 
         Usuario usuarioSesion = ObtenerUsuarioSesion();
         int usuarioId;
@@ -98,12 +145,16 @@ public class HomeController : Controller
 
             ViewBag.PlatosFavoritos = platosFavoritos;
             ViewBag.RestaurantesFavoritos = restaurantesFavoritos;
-            ViewBag.HayFavoritos = platosFavoritos.Any() || restaurantesFavoritos.Any();
-            ViewBag.TituloFavoritos = platosFavoritos.Any()
-                ? "Tus platos favoritos"
-                : restaurantesFavoritos.Any()
-                    ? "Tus restaurantes favoritos"
-                    : "Sin favoritos";
+            bool hayPlatosFavoritos = platosFavoritos.Count > 0;
+            bool hayRestaurantesFavoritos = restaurantesFavoritos.Count > 0;
+            ViewBag.HayFavoritos = hayPlatosFavoritos || hayRestaurantesFavoritos;
+
+            if (hayPlatosFavoritos)
+                ViewBag.TituloFavoritos = "Tus platos favoritos";
+            else if (hayRestaurantesFavoritos)
+                ViewBag.TituloFavoritos = "Tus restaurantes favoritos";
+            else
+                ViewBag.TituloFavoritos = "Sin favoritos";
         }
         else
         {
@@ -127,19 +178,70 @@ public class HomeController : Controller
         List<Restaurante> restaurantes = db.GetRestaurantes();
         List<Restriccion> restriccionesDisponibles = db.GetRestricciones();
 
-        List<MapaFiltroViewModel> filtros = restriccionesDisponibles
-            .Where(restriccion => !string.IsNullOrWhiteSpace(restriccion.nombre))
-            .GroupBy(restriccion => restriccion.nombre, StringComparer.OrdinalIgnoreCase)
-            .Select(grupo => new MapaFiltroViewModel
-            {
-                Nombre = grupo.Key,
-                Activo = restriccionesUsuario.Any(usuarioRestriccion =>
-                    string.Equals(usuarioRestriccion.nombre, grupo.Key, StringComparison.OrdinalIgnoreCase))
-            })
-            .ToList();
+        List<string> restriccionesUsuarioNombres = new List<string>();
+        foreach (Restriccion restriccionUsuario in restriccionesUsuario)
+        {
+            if (string.IsNullOrWhiteSpace(restriccionUsuario.nombre))
+                continue;
 
-        List<MapaRestauranteViewModel> restaurantesMapa = restaurantes
-            .Select(restaurante => new MapaRestauranteViewModel
+            bool yaExiste = false;
+            foreach (string nombreExistente in restriccionesUsuarioNombres)
+            {
+                if (string.Equals(nombreExistente, restriccionUsuario.nombre, StringComparison.OrdinalIgnoreCase))
+                {
+                    yaExiste = true;
+                    break;
+                }
+            }
+
+            if (!yaExiste)
+                restriccionesUsuarioNombres.Add(restriccionUsuario.nombre);
+        }
+
+        List<MapaFiltroViewModel> filtros = new List<MapaFiltroViewModel>();
+        List<string> restriccionesDisponiblesNombres = new List<string>();
+        foreach (Restriccion restriccionDisponible in restriccionesDisponibles)
+        {
+            if (string.IsNullOrWhiteSpace(restriccionDisponible.nombre))
+                continue;
+
+            string nombreRestriccion = restriccionDisponible.nombre;
+            bool yaExiste = false;
+            foreach (string nombreExistente in restriccionesDisponiblesNombres)
+            {
+                if (string.Equals(nombreExistente, nombreRestriccion, StringComparison.OrdinalIgnoreCase))
+                {
+                    yaExiste = true;
+                    break;
+                }
+            }
+
+            if (yaExiste)
+                continue;
+
+            restriccionesDisponiblesNombres.Add(nombreRestriccion);
+
+            bool activo = false;
+            foreach (string nombreUsuario in restriccionesUsuarioNombres)
+            {
+                if (string.Equals(nombreUsuario, nombreRestriccion, StringComparison.OrdinalIgnoreCase))
+                {
+                    activo = true;
+                    break;
+                }
+            }
+
+            filtros.Add(new MapaFiltroViewModel
+            {
+                Nombre = nombreRestriccion,
+                Activo = activo
+            });
+        }
+
+        List<MapaRestauranteViewModel> restaurantesMapa = new List<MapaRestauranteViewModel>();
+        foreach (Restaurante restaurante in restaurantes)
+        {
+            restaurantesMapa.Add(new MapaRestauranteViewModel
             {
                 Id = restaurante.id,
                 Nombre = restaurante.nombre ?? string.Empty,
@@ -147,24 +249,63 @@ public class HomeController : Controller
                 Lng = restaurante.lng,
                 Descripcion = restaurante.descripcion ?? string.Empty,
                 Restricciones = restaurante.restricciones ?? new List<string>()
-            })
-            .ToList();
+            });
+        }
+
+        List<string> restriccionesUsuarioJson = new List<string>();
+        foreach (Restriccion restriccionUsuario in restriccionesUsuario)
+        {
+            if (string.IsNullOrWhiteSpace(restriccionUsuario.nombre))
+                continue;
+
+            bool yaExiste = false;
+            foreach (string nombreExistente in restriccionesUsuarioJson)
+            {
+                if (string.Equals(nombreExistente, restriccionUsuario.nombre, StringComparison.OrdinalIgnoreCase))
+                {
+                    yaExiste = true;
+                    break;
+                }
+            }
+
+            if (!yaExiste)
+                restriccionesUsuarioJson.Add(restriccionUsuario.nombre);
+        }
+
+        List<string> restriccionesTodosJson = new List<string>();
+        foreach (Restriccion restriccionDisponible in restriccionesDisponibles)
+        {
+            if (string.IsNullOrWhiteSpace(restriccionDisponible.nombre))
+                continue;
+
+            bool yaExiste = false;
+            foreach (string nombreExistente in restriccionesTodosJson)
+            {
+                if (string.Equals(nombreExistente, restriccionDisponible.nombre, StringComparison.OrdinalIgnoreCase))
+                {
+                    yaExiste = true;
+                    break;
+                }
+            }
+
+            if (!yaExiste)
+                restriccionesTodosJson.Add(restriccionDisponible.nombre);
+        }
+
+        int cantidadRestriccionesActivas = 0;
+        foreach (MapaFiltroViewModel filtroMapa in filtros)
+        {
+            if (filtroMapa.Activo)
+                cantidadRestriccionesActivas++;
+        }
 
         MapaViewModel model = new MapaViewModel
         {
             Filtros = filtros,
             RestaurantesJson = JsonSerializer.Serialize(restaurantesMapa),
-            RestriccionesUsuarioJson = JsonSerializer.Serialize(restriccionesUsuario
-                .Select(restriccion => restriccion.nombre)
-                .Where(nombre => !string.IsNullOrWhiteSpace(nombre))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList()),
-            RestriccionesTodosJson = JsonSerializer.Serialize(restriccionesDisponibles
-                .Select(restriccion => restriccion.nombre)
-                .Where(nombre => !string.IsNullOrWhiteSpace(nombre))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList()),
-            CantidadRestriccionesActivas = filtros.Count(filtro => filtro.Activo)
+            RestriccionesUsuarioJson = JsonSerializer.Serialize(restriccionesUsuarioJson),
+            RestriccionesTodosJson = JsonSerializer.Serialize(restriccionesTodosJson),
+            CantidadRestriccionesActivas = cantidadRestriccionesActivas
         };
 
         return View(model);
@@ -177,14 +318,33 @@ public class HomeController : Controller
 
         DB db = new DB();
         List<Restaurante> restaurantes = db.GetRestaurantes();
-        Restaurante restaurante = restaurantes
-            .FirstOrDefault(r => string.Equals(r.nombre, nombre, StringComparison.OrdinalIgnoreCase));
+        Restaurante restaurante = null;
+        foreach (Restaurante restauranteItem in restaurantes)
+        {
+            if (!string.Equals(restauranteItem.nombre, nombre, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            restaurante = restauranteItem;
+            break;
+        }
 
         if (restaurante == null)
             return NotFound();
 
         Usuario usuario = ObtenerUsuarioSesion();
-        bool esFavorito = usuario != null && db.ObtenerIdsRestaurantesFavoritos(usuario.id).Contains(restaurante.id);
+        bool esFavorito = false;
+        if (usuario != null)
+        {
+            List<int> idsFavoritos = db.ObtenerIdsRestaurantesFavoritos(usuario.id);
+            foreach (int idFavorito in idsFavoritos)
+            {
+                if (idFavorito == restaurante.id)
+                {
+                    esFavorito = true;
+                    break;
+                }
+            }
+        }
 
         DetalleRestauranteViewModel model = new DetalleRestauranteViewModel
         {
@@ -220,40 +380,34 @@ public class HomeController : Controller
         List<Restaurante> restaurantes = new DB().GetRestaurantes();
         if (!string.IsNullOrWhiteSpace(query))
         {
-            restaurantes = restaurantes
-                .Where(r =>
-                {
-                    string nombre = r.nombre;
-                    if (nombre == null)
-                        nombre = string.Empty;
+            List<Restaurante> restaurantesFiltrados = new List<Restaurante>();
+            foreach (Restaurante r in restaurantes)
+            {
+                string nombre = r.nombre;
+                if (nombre == null)
+                    nombre = string.Empty;
 
-                    string direccion = r.direccion;
-                    if (direccion == null)
-                        direccion = string.Empty;
+                string direccion = r.direccion;
+                if (direccion == null)
+                    direccion = string.Empty;
 
-                    string descripcion = r.descripcion;
-                    if (descripcion == null)
-                        descripcion = string.Empty;
+                string descripcion = r.descripcion;
+                if (descripcion == null)
+                    descripcion = string.Empty;
 
-                    bool coincideNombre = nombre.Contains(query, StringComparison.OrdinalIgnoreCase);
-                    bool coincideDireccion = direccion.Contains(query, StringComparison.OrdinalIgnoreCase);
-                    bool coincideDescripcion = descripcion.Contains(query, StringComparison.OrdinalIgnoreCase);
+                bool coincideNombre = nombre.Contains(query, StringComparison.OrdinalIgnoreCase);
+                bool coincideDireccion = direccion.Contains(query, StringComparison.OrdinalIgnoreCase);
+                bool coincideDescripcion = descripcion.Contains(query, StringComparison.OrdinalIgnoreCase);
 
-                    if (coincideNombre)
-                        return true;
-                        
-                    if (coincideDireccion)
-                        return true;
-                        
-                    if (coincideDescripcion)
-                        return true;
-                        
-                    return false;
-                })
-                .ToList();
+                if (coincideNombre || coincideDireccion || coincideDescripcion)
+                    restaurantesFiltrados.Add(r);
+            }
+
+            restaurantes = restaurantesFiltrados;
         }
 
-        List<RestauranteVistaViewModel> resultados = restaurantes.Select(restaurante =>
+        List<RestauranteVistaViewModel> resultados = new List<RestauranteVistaViewModel>();
+        foreach (Restaurante restaurante in restaurantes)
         {
             string foto = restaurante.foto?.Trim() ?? string.Empty;
             string fotoUrl = string.IsNullOrWhiteSpace(foto)
@@ -262,7 +416,7 @@ public class HomeController : Controller
                     ? foto
                     : $"/Images/{foto}";
 
-            return new RestauranteVistaViewModel
+            resultados.Add(new RestauranteVistaViewModel
             {
                 Id = restaurante.id,
                 Nombre = restaurante.nombre ?? string.Empty,
@@ -271,8 +425,8 @@ public class HomeController : Controller
                 Tipo = restaurante.tipo ?? string.Empty,
                 FotoUrl = fotoUrl,
                 Restricciones = restaurante.restricciones ?? new List<string>()
-            };
-        }).ToList();
+            });
+        }
 
         ViewBag.Resultados = resultados;
         ViewBag.TituloResultados = string.IsNullOrWhiteSpace(query)

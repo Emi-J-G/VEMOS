@@ -14,7 +14,7 @@ public class DB
         const string query = "exec CargarRestriccionesUsuario @idUsuario";
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            List<Restriccion> restricciones = connection.Query<Restriccion>(query, new { idUsuario = usuario.id }).ToList();
+            List<Restriccion> restricciones = new List<Restriccion>(connection.Query<Restriccion>(query, new { idUsuario = usuario.id }));
             usuario.restricciones = restricciones;
         }
     }
@@ -24,7 +24,7 @@ public class DB
         List<Restriccion> restricciones = new List<Restriccion>();
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            restricciones = connection.Query<Restriccion>(query).ToList();
+            restricciones = new List<Restriccion>(connection.Query<Restriccion>(query));
         }
         return restricciones;
     }
@@ -47,7 +47,7 @@ public class DB
 
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            restricciones = connection.Query<Restriccion>(query, new { username = usuario.Trim() }).ToList();
+            restricciones = new List<Restriccion>(connection.Query<Restriccion>(query, new { username = usuario.Trim() }));
         }
         return restricciones;
     }
@@ -59,17 +59,34 @@ public class DB
 
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            foreach (Restriccion r in Restricciones.Where(r => r != null && r.id > 0))
+            foreach (Restriccion r in Restricciones)
             {
-                List<Usuario> encontrados = connection.Query<Usuario>(query, new { idRestriccion = r.id }).ToList();
-                users.AddRange(encontrados);
+                if (r == null || r.id <= 0)
+                    continue;
+
+                List<Usuario> encontrados = new List<Usuario>(connection.Query<Usuario>(query, new { idRestriccion = r.id }));
+                foreach (Usuario encontrado in encontrados)
+                {
+                    if (encontrado == null)
+                        continue;
+
+                    bool yaExiste = false;
+                    foreach (Usuario usuarioExistente in users)
+                    {
+                        if (usuarioExistente != null && usuarioExistente.id == encontrado.id)
+                        {
+                            yaExiste = true;
+                            break;
+                        }
+                    }
+
+                    if (!yaExiste)
+                        users.Add(encontrado);
+                }
             }
         }
-        return users
-            .Where(user => user != null)
-            .GroupBy(user => user.id)
-            .Select(group => group.First())
-            .ToList();
+
+        return users;
     }
     public List<Restaurante> GetRestaurantes()
     {
@@ -78,15 +95,18 @@ public class DB
         List<string> restricciones = new List<string>();
         using (SqlConnection connection = new SqlConnection(_connectionString))
         {
-            restaurantes = connection.Query<Restaurante>(query)
-                .Where(restaurante => restaurante != null)
-                .ToList();
+            IEnumerable<Restaurante> restaurantesDb = connection.Query<Restaurante>(query);
+            foreach (Restaurante restaurante in restaurantesDb)
+            {
+                if (restaurante != null)
+                    restaurantes.Add(restaurante);
+            }
         }
         foreach (Restaurante restaurante in restaurantes)
         {
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
-                restricciones = connection.Query<string>(
+                restricciones = new List<string>(connection.Query<string>(
                     "exec GetRestriccionesRestaurante @idRestaurante",
                     new { idRestaurante = restaurante.id }).ToList();
             }
@@ -99,18 +119,37 @@ public class DB
     {
         if (restricciones == null)
             return;
-        foreach (Restriccion restriccion in restricciones
-            .Where(restriccion => restriccion != null)
-            .Where(restriccion => !string.IsNullOrWhiteSpace(restriccion.nombre))
-            .Select(restriccion => new Restriccion { nombre = restriccion.nombre.Trim() })
-            .GroupBy(r => r.nombre, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.First()))
+
+        List<string> nombresInsertados = new List<string>();
+        foreach (Restriccion restriccion in restricciones)
         {
+            if (restriccion == null)
+                continue;
+
+            if (string.IsNullOrWhiteSpace(restriccion.nombre))
+                continue;
+
+            string nombreRestriccion = restriccion.nombre.Trim();
+            bool yaExiste = false;
+            foreach (string nombreExistente in nombresInsertados)
+            {
+                if (string.Equals(nombreExistente, nombreRestriccion, StringComparison.OrdinalIgnoreCase))
+                {
+                    yaExiste = true;
+                    break;
+                }
+            }
+
+            if (yaExiste)
+                continue;
+
+            nombresInsertados.Add(nombreRestriccion);
+
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
                 connection.Execute(
                 "exec InsertarRestriccionesUsuario @idUsuario, @nombre",
-                new { idUsuario, nombre = restriccion.nombre });
+                new { idUsuario, nombre = nombreRestriccion });
             }
         }
     }
@@ -131,7 +170,7 @@ public class DB
 
             usuario.id = usuarioRegistrado.id;
 
-            if (usuario.restricciones != null && usuario.restricciones.Any())
+            if (usuario.restricciones != null && usuario.restricciones.Count > 0)
                 InsertarRestricciones(usuario.id, usuario.restricciones);
         }
     }
@@ -148,7 +187,7 @@ public class DB
             connection.Open();
             Usuario usuario = connection.QueryFirstOrDefault<Usuario>(query, new { pemail = email.Trim(), pass = contraseña });
             if (usuario != null) {
-                List<Restriccion> restricciones = connection.Query<Restriccion>(rquery, new { idUser = usuario.id }).ToList();
+                List<Restriccion> restricciones = new List<Restriccion>(connection.Query<Restriccion>(rquery, new { idUser = usuario.id }));
                 usuario.restricciones = restricciones;
             }
             user = usuario;
@@ -231,7 +270,7 @@ public class DB
             List <Usuario> amigos = new List<Usuario>();
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
-                amigos = connection.Query<Usuario>(query, new { idUsuario }).ToList();
+                amigos = new List<Usuario>(connection.Query<Usuario>(query, new { idUsuario }));
             }
             return amigos;
         }
@@ -245,7 +284,7 @@ public class DB
 
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
-                usuarios = connection.Query<Usuario>(
+                usuarios = new List<Usuario>(connection.Query<Usuario>(
                     query,
                     new { idUsuario, texto = string.IsNullOrWhiteSpace(texto) ? string.Empty : texto.Trim() }).ToList();
             }
@@ -285,7 +324,7 @@ public class DB
             List<Restaurante> restaurantes = new List<Restaurante>();
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
-                restaurantes = connection.Query<Restaurante>(query, new { idUsuario }).ToList();
+                restaurantes = new List<Restaurante>(connection.Query<Restaurante>(query, new { idUsuario }));
             }
             return restaurantes;
         }
@@ -296,7 +335,7 @@ public class DB
             List<Plato> platos = new List<Plato>();
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
-                platos = connection.Query<Plato>(query, new { idUsuario }).ToList();
+                platos = new List<Plato>(connection.Query<Plato>(query, new { idUsuario }));
             }
             return platos;
         }
@@ -329,7 +368,7 @@ public class DB
             List<int> ids = new List<int>();
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
-                ids = connection.Query<int>(query, new { idUsuario }).ToList();
+                ids = new List<int>(connection.Query<int>(query, new { idUsuario }));
             }
             return ids;
         }
@@ -414,7 +453,7 @@ public class DB
 
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
-                mensajes = connection.Query<MensajeChat>(query, new { idConversacion }).ToList();
+                mensajes = new List<MensajeChat>(connection.Query<MensajeChat>(query, new { idConversacion }));
             }
 
             foreach (MensajeChat mensaje in mensajes)
@@ -450,7 +489,7 @@ public class DB
 
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
-                conversaciones = connection.Query<ConversacionChat, Usuario, ConversacionChat>(
+                conversaciones = new List<ConversacionChat>(connection.Query<ConversacionChat, Usuario, ConversacionChat>(
                     query,
                     (conversacion, usuario) =>
                     {
