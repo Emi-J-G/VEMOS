@@ -31,54 +31,6 @@
         <div class="profile-feedback" role="status">@mensaje</div>
     }
 
-    <div class="friends-grid">
-        <section class="friends-groups-card">
-            <div class="friends-section-heading"><div><p class="profile-kicker">Tus grupos</p><h2>Mis grupos habituales</h2></div><span>2 grupos</span></div>
-            <article class="friends-group-card">
-                <div class="friends-group-top"><div class="friends-group-avatar">✦</div><span>Habitual</span></div>
-                <h3>Los del viernes</h3>
-                <p>4 integrantes · Preferencias mixtas</p>
-                <div class="friends-members"><span>MG</span><span>LC</span><span>JF</span><span>+1</span></div>
-                <a href="#grupo-viernes">Ver grupo <span aria-hidden="true">→</span></a>
-            </article>
-            <article class="friends-group-card">
-                <div class="friends-group-top"><div class="friends-group-avatar">♡</div><span>Familia</span></div>
-                <h3>Familia G.</h3>
-                <p>6 integrantes · Opciones seguras</p>
-                <div class="friends-members"><span>AG</span><span>MG</span><span>+4</span></div>
-                <a href="#grupo-familia">Ver grupo <span aria-hidden="true">→</span></a>
-            </article>
-        </section>
-
-        <section class="friends-invite-card">
-            <img src="~/Logos/Msj.png" alt="" />
-            <p class="profile-kicker">Compartí V.E.M.O.S.</p>
-            <h2>Invitá a alguien a tu grupo</h2>
-            <p>Sumá personas para comparar restricciones y encontrar un lugar que les guste a todos.</p>
-            <form class="friends-invite-form" id="friends-invite-form" method="post" action="/Options/Amigos/AgregarFetch">
-                <label for="invite-email">Usuario o correo electrónico</label>
-                <div><input id="invite-email" name="identificador" type="text" placeholder="usuario@correo.com" required /><button type="submit">Agregar</button></div>
-            </form>
-            <p id="friends-fetch-message" class="profile-feedback" hidden></p>
-        </section>
-
-        <script>
-            document.getElementById('friends-invite-form')?.addEventListener('submit', async function (event) {
-                event.preventDefault();
-                const form = event.currentTarget;
-                const message = document.getElementById('friends-fetch-message');
-                const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
-                const data = await response.json();
-                message.textContent = data.message || 'No se pudo completar la acción.';
-                message.hidden = false;
-                if (response.ok) {
-                    form.reset();
-                    setTimeout(() => window.location.reload(), 500);
-                }
-            });
-        </script>
-    </div>
-
     <section class="friends-list-card friends-search-card" aria-labelledby="search-users-title">
         <div class="friends-section-heading">
             <div><p class="profile-kicker">Encontrá personas</p><h2 id="search-users-title">Buscar perfiles</h2></div>
@@ -150,4 +102,53 @@
             <p class="friends-empty">Todavía no agregaste amigos. Usá el formulario para sumar a alguien por usuario o correo.</p>
         }
     </section>
+
+    <div class="friends-grid" style="margin-top: 2rem;">
+        <section class="friends-groups-card">
+            <div class="friends-section-heading"><div><p class="profile-kicker">Tus grupos</p><h2>Mis grupos habituales</h2></div><span>2 grupos</span></div>
+            <article class="friends-group-card">
+                <div class="friends-group-top"><div class="friends-group-avatar">✦</div><span>Habitual</span></div>
+                <h3>Los del viernes</h3>
+                <p>4 integrantes · Preferencias mixtas</p>
+                <div class="friends-members"><span>MG</span><span>LC</span><span>JF</span><span>+1</span></div>
+                <a href="#grupo-viernes">Ver grupo <span aria-hidden="true">→</span></a>
+            </article>
+            <article class="friends-group-card">
+                <div class="friends-group-top"><div class="friends-group-avatar">♡</div><span>Familia</span></div>
+                <h3>Familia G.</h3>
+                <p>6 integrantes · Opciones seguras</p>
+                <div class="friends-members"><span>AG</span><span>MG</span><span>+4</span></div>
+                <a href="#grupo-familia">Ver grupo <span aria-hidden="true">→</span></a>
+            </article>
+        </section>
+
+        <section class="friends-invite-card">
+            <img src="~/Logos/Msj.png" alt="" />
+            <p class="profile-kicker">Compartí V.E.M.O.S.</p>
+            <h2>Invitá a alguien a tu grupo</h2>
+            <p>Sumá personas para comparar restricciones y encontrar un lugar que les guste a todos.</p>
+            <form class="friends-invite-form" id="friends-invite-form" method="post" action="/Options/Amigos/AgregarFetch">
+                <label for="invite-email">Usuario o correo electrónico</label>
+                <div><input id="invite-email" name="identificador" type="text" placeholder="usuario@correo.com" required /><button type="submit">Agregar</button></div>
+            </form>
+            <p id="friends-fetch-message" class="profile-feedback" hidden></p>
+        </section>
+
+        <script>
+            document.getElementById('friends-invite-form')?.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const message = document.getElementById('friends-fetch-message');
+                const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+                const data = await response.json();
+                message.textContent = data.message || 'No se pudo completar la acción.';
+                message.hidden = false;
+                if (response.ok) {
+                    form.reset();
+                    setTimeout(() => window.location.reload(), 500);
+                }
+            });
+        </script>
+    </div>
+    
 </section>

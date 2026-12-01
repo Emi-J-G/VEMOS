@@ -51,7 +51,6 @@
     <section class="profile-favorites-card public-profile-favorites" aria-labelledby="public-favorites-title">
         <div class="profile-section-heading">
             <div><p class="profile-kicker">Guardados</p><h2 id="public-favorites-title">Restaurantes favoritos</h2></div>
-            <span class="profile-preferences-count">@((IEnumerable<VEMOS.Models.Restaurante>)ViewBag.RestaurantesFavoritos).Count()</span>
         </div>
         @if (((IEnumerable<VEMOS.Models.Restaurante>)ViewBag.RestaurantesFavoritos).Any())
         {
