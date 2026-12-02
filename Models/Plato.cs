@@ -9,6 +9,7 @@ public class Plato
     public decimal precio { get; set; }
     public string tipo { get; set; }
     public string foto { get; set; }
+    public bool especialidad { get; set; }
 
     public string FotoUrl
     {

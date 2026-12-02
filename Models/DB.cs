@@ -329,6 +329,17 @@ public class DB
             return restaurantes;
         }
 
+    public List<Plato> ObtenerPlatosRestaurante(int idRestaurante)
+        {
+            const string query = "SELECT * FROM Platos WHERE idRestaurante = @idRestaurante";
+            List<Plato> platos = new List<Plato>();
+            using (SqlConnection connection = new SqlConnection(_connectionString))
+            {
+                platos = new List<Plato>(connection.Query<Plato>(query, new { idRestaurante }));
+            }
+            return platos;
+        }
+
     public List<Plato> ObtenerPlatosFavoritos(int idUsuario)
         {
             const string query = "exec GetPlatosFavoritos @idUsuario";
