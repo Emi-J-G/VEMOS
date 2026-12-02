@@ -63,7 +63,7 @@
                             <div class="friend-list-avatar">@inicialResultado</div>
                         }
                         <div><strong>@(string.IsNullOrWhiteSpace(nombreResultado) ? resultado.username : nombreResultado)</strong><span>@@@resultado.username</span></div>
-                        <form method="post" action="/Chat/Iniciar">
+                        <form method="post" asp-controller="Options" asp-action="IniciarChat">
                             <input type="hidden" name="username" value="@resultado.username" />
                             <button class="friends-chat-button" type="submit">Mensaje</button>
                         </form>
@@ -88,7 +88,7 @@
                     <div class="friend-list-item">
                         <div class="friend-list-avatar">@((string.IsNullOrWhiteSpace(nombreAmigo) ? amigo.username : nombreAmigo).Trim()[0].ToString().ToUpperInvariant())</div>
                         <div><strong>@(string.IsNullOrWhiteSpace(nombreAmigo) ? amigo.username : nombreAmigo)</strong><span>@@@amigo.username</span></div>
-                        <form method="post" action="/Chat/Iniciar">
+                        <form method="post" asp-controller="Options" asp-action="IniciarChat">
                             <input type="hidden" name="username" value="@amigo.username" />
                             <button class="friends-chat-button" type="submit">Mensaje</button>
                         </form>

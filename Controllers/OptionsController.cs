@@ -376,11 +376,6 @@ public class OptionsController : Controller
             }
         }
 
-        ViewBag.Conversaciones = conversaciones;
-        ViewBag.ConversacionActiva = conversacionActiva;
-        ViewBag.OtroUsuario = otroUsuario;
-        ViewBag.Mensajes = mensajes;
-
         string nombreOtroUsuario = string.Empty;
         if (otroUsuario != null)
         {
@@ -417,24 +412,22 @@ public class OptionsController : Controller
             inicialOtroUsuario = otroUsuario.username.Trim()[0].ToString().ToUpperInvariant();
         }
 
-        ChatViewModel modelo = new ChatViewModel
-        {
-            Conversaciones = new List<ConversacionChatViewModel>(),
-            Mensajes = mensajes,
-            ConversacionActiva = conversacionActiva,
-            UsuarioActual = usuarioSesion.username,
-            HayConversacionSeleccionada = otroUsuario != null,
-            NombreOtroUsuario = nombreMostradoOtroUsuario,
-            InicialOtroUsuario = inicialOtroUsuario,
-            UsernameOtroUsuario = usernameOtroUsuario
-        };
-
+        List<ConversacionChatViewModel> conversacionesViewModel = new List<ConversacionChatViewModel>();
         foreach (ConversacionChat conversacion in conversaciones)
         {
-            modelo.Conversaciones.Add(CrearConversacionViewModel(conversacion, conversacionActiva));
+            conversacionesViewModel.Add(CrearConversacionViewModel(conversacion, conversacionActiva));
         }
 
-        return View("Chat", modelo);
+        ViewBag.Conversaciones = conversacionesViewModel;
+        ViewBag.Mensajes = mensajes;
+        ViewBag.ConversacionActiva = conversacionActiva;
+        ViewBag.UsuarioActual = usuarioSesion.username;
+        ViewBag.HayConversacionSeleccionada = otroUsuario != null;
+        ViewBag.NombreOtroUsuario = nombreMostradoOtroUsuario;
+        ViewBag.InicialOtroUsuario = inicialOtroUsuario;
+        ViewBag.UsernameOtroUsuario = usernameOtroUsuario;
+
+        return View("Chat");
     }
 
     private static ConversacionChatViewModel CrearConversacionViewModel(
@@ -511,8 +504,7 @@ public class OptionsController : Controller
         }
     }
 
-    [HttpPost("/Chat/Iniciar")]
-    [HttpPost("/Chat/EnviarMensaje")]
+    [HttpPost]
     public IActionResult IniciarChat(string username)
     {
         Usuario usuarioSesion = ObtenerUsuarioSesion();
@@ -523,16 +515,15 @@ public class OptionsController : Controller
 
         if (string.IsNullOrWhiteSpace(username))
         {
-            return RedirectToAction("Chat");
+            return RedirectToAction("Amigos");
         }
-
-        Usuario otroUsuario = new DB().ObtenerPerfilPublico(username.Trim());
+        DB db = new DB();
+        Usuario otroUsuario = db.ObtenerPerfilPublico(username.Trim());
         if (otroUsuario == null || otroUsuario.id == usuarioSesion.id)
         {
             return RedirectToAction("Amigos");
         }
 
-        DB db = new DB();
         int idConversacion = db.ObtenerOCrearConversacion(usuarioSesion.id, otroUsuario.id);
         if (idConversacion <= 0)
         {
@@ -542,7 +533,7 @@ public class OptionsController : Controller
         return RedirectToAction("Chat", new { idConversacion = idConversacion });
     }
 
-    [HttpPost("/Chat/Enviar")]
+    [HttpPost]
     public IActionResult EnviarMensaje(int idConversacion, string texto)
     {
         Usuario usuarioSesion = ObtenerUsuarioSesion();
@@ -551,15 +542,30 @@ public class OptionsController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        if (!string.IsNullOrWhiteSpace(texto) && texto.Trim().Length <= 1000)
+        if (idConversacion > 0 && !string.IsNullOrWhiteSpace(texto) && texto.Trim().Length <= 1000)
         {
             DB db = new DB();
-            if (db.UsuarioPerteneceAConversacion(usuarioSesion.id, idConversacion))
-            {
-                db.AgregarMensajeChat(idConversacion, usuarioSesion.id, texto);
-            }
+            db.AgregarMensajeChat(idConversacion, usuarioSesion.id, texto.Trim());
         }
 
         return RedirectToAction("Chat", new { idConversacion = idConversacion });
+    }
+    public IActionResult ObtenerMensajes(int idConversacion)
+    {
+        Usuario usuarioSesion = ObtenerUsuarioSesion();
+        if (usuarioSesion == null)
+        {
+            return Unauthorized();
+        }
+
+        DB db = new DB();
+        List<MensajeChat> mensajesChat = db.ObtenerMensajesChat(idConversacion);
+        List<MensajeChatViewModel> mensajes = new List<MensajeChatViewModel>();
+        foreach (MensajeChat mensaje in mensajesChat)
+        {
+            mensajes.Add(CrearMensajeViewModel(mensaje, usuarioSesion.username));
+        }
+
+        return Json(mensajes);
     }
 }

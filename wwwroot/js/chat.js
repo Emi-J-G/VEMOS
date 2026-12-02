@@ -1,3 +1,14 @@
+
+function GetMensajes(idConversacion) {
+    fetch(`/Options/ObtenerMensajes?idConversacion=${idConversacion}`)
+        .then(response => response.json())
+        .then(data => {
+            const messages = document.getElementById("chat-messages");
+            if (!messages) return;
+        }
+    );
+}
+
 document.addEventListener("DOMContentLoaded", function () {
     /** @type {HTMLDivElement|null} */
     const messages = document.getElementById("chat-messages");

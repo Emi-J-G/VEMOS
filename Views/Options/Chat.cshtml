@@ -1,7 +1,13 @@
-@model VEMOS.Models.ChatViewModel
-
 @{
     ViewData["Title"] = "Mensajes";
+    List<VEMOS.Models.ConversacionChatViewModel> conversaciones = ViewBag.Conversaciones as List<VEMOS.Models.ConversacionChatViewModel> ?? new List<VEMOS.Models.ConversacionChatViewModel>();
+    List<VEMOS.Models.MensajeChatViewModel> mensajes = ViewBag.Mensajes as List<VEMOS.Models.MensajeChatViewModel> ?? new List<VEMOS.Models.MensajeChatViewModel>();
+    int conversacionActiva = ViewBag.ConversacionActiva is int idConversacion ? idConversacion : 0;
+    string usuarioActual = ViewBag.UsuarioActual as string ?? string.Empty;
+    bool hayConversacionSeleccionada = ViewBag.HayConversacionSeleccionada is bool hayConversacion && hayConversacion;
+    string nombreOtroUsuario = ViewBag.NombreOtroUsuario as string ?? string.Empty;
+    string inicialOtroUsuario = ViewBag.InicialOtroUsuario as string ?? "U";
+    string usernameOtroUsuario = ViewBag.UsernameOtroUsuario as string ?? string.Empty;
 }
 
 @section Styles {
@@ -15,10 +21,10 @@
             <h1>Mensajes</h1>
         </div>
 
-        @if (Model.Conversaciones.Any())
+        @if (conversaciones.Any())
         {
             <div class="chat-conversation-list">
-                @foreach (VEMOS.Models.ConversacionChatViewModel conversacion in Model.Conversaciones)
+            @foreach (VEMOS.Models.ConversacionChatViewModel conversacion in conversaciones)
                 {
                     <a class="chat-conversation @(conversacion.Activa ? "active" : "")" href="/Chat?idConversacion=@conversacion.Id">
                         <div class="chat-avatar">@conversacion.Inicial</div>
@@ -37,18 +43,18 @@
     </aside>
 
     <section class="chat-window" aria-label="Conversación">
-        @if (Model.HayConversacionSeleccionada)
+        @if (hayConversacionSeleccionada)
         {
             <header class="chat-window-header">
-                <div class="chat-avatar">@Model.InicialOtroUsuario</div>
-                <div><strong>@Model.NombreOtroUsuario</strong><span>@@@Model.UsernameOtroUsuario</span></div>
-                <a href="/Options/Usuarios/Perfil?username=@Uri.EscapeDataString(Model.UsernameOtroUsuario)">Ver perfil</a>
+                <div class="chat-avatar">@inicialOtroUsuario</div>
+                <div><strong>@nombreOtroUsuario</strong><span>@@@usernameOtroUsuario</span></div>
+                <a href="/Options/Usuarios/Perfil?username=@Uri.EscapeDataString(usernameOtroUsuario)">Ver perfil</a>
             </header>
 
-            <div class="chat-messages" id="chat-messages" data-conversacion="@Model.ConversacionActiva" data-usuario="@Model.UsuarioActual">
-                @if (Model.Mensajes.Any())
+            <div class="chat-messages" id="chat-messages" data-conversacion="@conversacionActiva" data-usuario="@usuarioActual">
+                @if (mensajes.Any())
                 {
-                    @foreach (VEMOS.Models.MensajeChatViewModel mensaje in Model.Mensajes)
+                    @foreach (VEMOS.Models.MensajeChatViewModel mensaje in mensajes)
                     {
                         <div class="chat-message @(mensaje.Propio ? "own" : "")">
                             <p>@mensaje.Texto</p>
@@ -62,8 +68,8 @@
                 }
             </div>
 
-            <form class="chat-compose" id="chat-compose" action="/Chat/Enviar" method="post">
-                <input type="hidden" name="idConversacion" value="@Model.ConversacionActiva" />
+            <form class="chat-compose" id="chat-compose" asp-controller="Options" asp-action="EnviarMensaje" method="post">
+                <input type="hidden" name="idConversacion" value="@conversacionActiva" />
                 <label class="sr-only" for="chat-text">Mensaje</label>
                 <input id="chat-text" name="texto" type="text" maxlength="1000" placeholder="Escribí un mensaje…" autocomplete="off" required />
                 <button type="submit">Enviar</button>
@@ -81,6 +87,3 @@
     </section>
 </section>
 
-@section Scripts {
-    <script src="~/js/chat.js" asp-append-version="true"></script>
-}

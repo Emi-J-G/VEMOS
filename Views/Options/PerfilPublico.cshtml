@@ -42,7 +42,7 @@
                 <button class="profile-edit-link" type="submit">Agregar como amigo</button>
             </form>
         }
-        <form method="post" action="/Chat/EnviarMensaje">
+        <form method="post" asp-controller="Options" asp-action="IniciarChat">
             <input type="hidden" name="username" value="@Model.username" />
             <button class="profile-edit-link" type="submit">Enviar mensaje</button>
         </form>

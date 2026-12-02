@@ -404,7 +404,6 @@ public class DB
                 throw new ArgumentException("Los usuarios de la conversación no son válidos.");
             if (idUsuarioA == idUsuarioB)
                 throw new ArgumentException("No se puede crear un chat consigo mismo.");
-
             int idMenor = Math.Min(idUsuarioA, idUsuarioB);
             int idMayor = Math.Max(idUsuarioA, idUsuarioB);
 
@@ -421,26 +420,13 @@ public class DB
             return idConversacion;
         }
 
-        public bool UsuarioPerteneceAConversacion(int idUsuario, int idConversacion)
-        {
-            const string query = "exec VerUsuarioPerteneceAConversacion @idUsuario, @idConversacion";
-            bool pertenece = false;
-            using (SqlConnection connection = new SqlConnection(_connectionString))
-            {
-                pertenece = connection.ExecuteScalar<bool>(query, new { idUsuario, idConversacion });
-            }
-            return pertenece;
-        }
-
         public void AgregarMensajeChat(int idConversacion, int idRemitente, string texto)
         {
             const string query = @"exec AgregarMensajeChat @idConversacion, @idRemitente, @texto";
-            if (idConversacion <= 0 || idRemitente <= 0 || string.IsNullOrWhiteSpace(texto))
-                return;
-
+            
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
-                connection.Execute(query, new { idConversacion, idRemitente, texto = texto.Trim() });
+                connection.Execute(query, new { idConversacion = idConversacion, idRemitente = idRemitente, texto = texto });
             }
         }
 
