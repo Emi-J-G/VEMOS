@@ -70,8 +70,17 @@
         <h2 id="restaurant-menu-title">Platos destacados</h2>
         <p>Descubrí opciones que se adaptan a tus preferencias.</p>
         <div class="restaurant-dishes">
-            <article><img src="~/Images/plato-3.png" alt="Plato destacado" /><strong>Bowls de temporada</strong><span>Sin TACC</span></article>
-            <article><img src="~/Images/plato-1.png" alt="Plato destacado" /><strong>Ensalada fresca</strong><span>Vegetariano</span></article>
+            @foreach (Plato plato in ViewBag.Platos)
+            {
+                <article>
+                    <img src="@plato.foto"/>
+                    @if (plato.especialidadCasa) {
+                        <h6>Especialidad de la casa ✰</h6>
+                    } 
+                    <strong>@plato.nombre</strong>
+                    <span>@plato.descripcion</span>
+                </article>
+            }
         </div>
     </section>
 

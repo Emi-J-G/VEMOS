@@ -327,7 +327,8 @@ public class HomeController : Controller
             restaurante = restauranteItem;
             break;
         }
-
+        List <Plato> platos = db.ObtenerPlatosRestaurante(restaurante.id);
+        ViewBag.Platos = platos;
         if (restaurante == null)
             return NotFound();
 
